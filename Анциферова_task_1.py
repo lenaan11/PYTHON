@@ -5,10 +5,10 @@ def make_prng(seed):
     state = seed    # начальное число генер
     def next_digit():
         nonlocal state  # разрешение на изменение state из внешн ф-ии
-        sq = state ** 2
-        s = str(sq).zfill(8)
-        mid = int(s[2:6]) 
-        state = mid
+        # 16-битный xorshift: сдвиги и XOR
+        state ^= (state << 7) & 0xFFFF
+        state ^= state >> 9
+        state ^= (state << 8) & 0xFFFF
         return state % 10
     return next_digit
 
@@ -36,16 +36,17 @@ evaluate(lambda: random.randint(0,9), 10000)
 
 def find_period(seed):
     state = seed
-    seen = set()
+    seen = {}    # состояние -> шаг первого появления
     steps = 0
     while state not in seen:
-        seen.add(state)
-        sq = state ** 2
-        s = str(sq).zfill(8)
-        state = int(s[2:6]) 
+        seen[state] = steps
+        state ^= (state << 7) & 0xFFFF
+        state ^= state >> 9
+        state ^= (state << 8) & 0xFFFF
         steps += 1
-    print('Длина периода', steps)
-    return steps
+    period = steps - seen[state]    # длина самого цикла
+    print('Длина периода', period)
+    return period
 
 print('*****')
 find_period(2345)
